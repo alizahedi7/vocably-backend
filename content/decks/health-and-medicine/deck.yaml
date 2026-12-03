@@ -1,0 +1,32 @@
+slug: health-and-medicine
+version: "1.0.0"
+name: "Health & Medicine"
+name_fa: "سلامت و پزشکی"
+category: general
+# One line, and it must stay one line: the Explore card is a fixed height.
+description: "Explain symptoms, see a doctor and stay healthy."
+description_fa: "علائم را توضیح دهید، به پزشک مراجعه کنید و سالم بمانید."
+official: true
+hue: 145
+# Drawn from content/deck-logos/logos.yaml.
+icon: health
+
+# No source: the list was compiled by Vocably. From the body and its symptoms to the doctor, treatment and a healthy life.
+
+structure:
+  words_per_unit: 10
+  expected_units: 10
+  expected_words: 100
+
+generation:
+  native_language: Persian
+  register: adult
+  # Every word carries a hint naming the topic's sense: "pitch", "bill" or
+  # "model" mean something else first, and `first` would teach that instead.
+  sense_selection: [explicit, hint, first]
+  enrichment: allowed
+  max_senses: 4
+
+publication:
+  review_required: true
+  publish: manual

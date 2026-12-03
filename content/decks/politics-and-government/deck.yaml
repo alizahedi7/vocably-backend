@@ -1,0 +1,32 @@
+slug: politics-and-government
+version: "1.0.0"
+name: "Politics & Government"
+name_fa: "سیاست و حکومت"
+category: general
+# One line, and it must stay one line: the Explore card is a fixed height.
+description: "Follow elections, laws and world news with ease."
+description_fa: "انتخابات، قانون‌گذاری و اخبار جهان را راحت دنبال کنید."
+official: true
+hue: 260
+# Drawn from content/deck-logos/logos.yaml.
+icon: politics
+
+# No source: the list was compiled by Vocably. From how a state is run to elections, laws and world affairs.
+
+structure:
+  words_per_unit: 10
+  expected_units: 10
+  expected_words: 100
+
+generation:
+  native_language: Persian
+  register: adult
+  # Every word carries a hint naming the topic's sense: "pitch", "bill" or
+  # "model" mean something else first, and `first` would teach that instead.
+  sense_selection: [explicit, hint, first]
+  enrichment: allowed
+  max_senses: 4
+
+publication:
+  review_required: true
+  publish: manual

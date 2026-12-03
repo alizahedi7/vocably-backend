@@ -1,0 +1,32 @@
+slug: food-and-cooking
+version: "1.0.0"
+name: "Food & Cooking"
+name_fa: "غذا و آشپزی"
+category: general
+# One line, and it must stay one line: the Explore card is a fixed height.
+description: "Shop, cook, order and talk about every meal."
+description_fa: "خرید کنید، بپزید، سفارش دهید و درباره‌ی غذا حرف بزنید."
+official: true
+hue: 40
+# Drawn from content/deck-logos/logos.yaml.
+icon: food
+
+# No source: the list was compiled by Vocably. From the market to the kitchen, the table and the restaurant.
+
+structure:
+  words_per_unit: 10
+  expected_units: 10
+  expected_words: 100
+
+generation:
+  native_language: Persian
+  register: adult
+  # Every word carries a hint naming the topic's sense: "pitch", "bill" or
+  # "model" mean something else first, and `first` would teach that instead.
+  sense_selection: [explicit, hint, first]
+  enrichment: allowed
+  max_senses: 4
+
+publication:
+  review_required: true
+  publish: manual

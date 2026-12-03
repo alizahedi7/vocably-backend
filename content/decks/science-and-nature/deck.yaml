@@ -1,0 +1,32 @@
+slug: science-and-nature
+version: "1.0.0"
+name: "Science & Nature"
+name_fa: "علم و طبیعت"
+category: general
+# One line, and it must stay one line: the Explore card is a fixed height.
+description: "From atoms to galaxies: the words of how things work."
+description_fa: "از اتم تا کهکشان: واژه‌های چگونگی کار جهان."
+official: true
+hue: 175
+# Drawn from content/deck-logos/logos.yaml.
+icon: science
+
+# No source: the list was compiled by Vocably. Method first, then physics, chemistry, life, the Earth and space.
+
+structure:
+  words_per_unit: 10
+  expected_units: 10
+  expected_words: 100
+
+generation:
+  native_language: Persian
+  register: adult
+  # Every word carries a hint naming the topic's sense: "pitch", "bill" or
+  # "model" mean something else first, and `first` would teach that instead.
+  sense_selection: [explicit, hint, first]
+  enrichment: allowed
+  max_senses: 4
+
+publication:
+  review_required: true
+  publish: manual

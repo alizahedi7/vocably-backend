@@ -1,0 +1,32 @@
+slug: environment-and-climate
+version: "1.0.0"
+name: "Environment & Climate"
+name_fa: "محیط زیست و اقلیم"
+category: general
+# One line, and it must stay one line: the Explore card is a fixed height.
+description: "Discuss the planet, climate change and greener living."
+description_fa: "درباره‌ی زمین، تغییرات اقلیمی و زندگی سبزتر حرف بزنید."
+official: true
+hue: 100
+# Drawn from content/deck-logos/logos.yaml.
+icon: environment
+
+# No source: the list was compiled by Vocably. The problem, its causes, its effects and what people can do.
+
+structure:
+  words_per_unit: 10
+  expected_units: 10
+  expected_words: 100
+
+generation:
+  native_language: Persian
+  register: adult
+  # Every word carries a hint naming the topic's sense: "pitch", "bill" or
+  # "model" mean something else first, and `first` would teach that instead.
+  sense_selection: [explicit, hint, first]
+  enrichment: allowed
+  max_senses: 4
+
+publication:
+  review_required: true
+  publish: manual
