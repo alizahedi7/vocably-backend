@@ -1,0 +1,32 @@
+slug: sports-english
+version: "1.0.0"
+name: "Sports English"
+name_fa: "انگلیسی ورزش"
+category: general
+# One line, and it must stay one line: the Explore card is a fixed height.
+description: "Talk about matches, players and the game you love."
+description_fa: "درباره‌ی مسابقه، بازیکن و ورزش محبوبتان حرف بزنید."
+official: true
+hue: 25
+# Drawn from content/deck-logos/logos.yaml.
+icon: sports
+
+# No source: the list was compiled by Vocably. From the match itself to the people, places and kit around it.
+
+structure:
+  words_per_unit: 10
+  expected_units: 10
+  expected_words: 100
+
+generation:
+  native_language: Persian
+  register: adult
+  # Every word carries a hint naming the topic's sense: "pitch", "bill" or
+  # "model" mean something else first, and `first` would teach that instead.
+  sense_selection: [explicit, hint, first]
+  enrichment: allowed
+  max_senses: 4
+
+publication:
+  review_required: true
+  publish: manual
