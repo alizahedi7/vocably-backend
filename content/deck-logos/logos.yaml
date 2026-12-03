@@ -18,3 +18,13 @@ travel: {glyph: travel.svg}
 phrasal: {glyph: phrasal.svg}
 collocations: {glyph: collocations.svg}
 confused: {glyph: confused.svg}
+sports: {glyph: sports.svg}
+politics: {glyph: politics.svg}
+computers: {glyph: computers.svg}
+law: {glyph: law.svg}
+health: {glyph: health.svg}
+science: {glyph: science.svg}
+environment: {glyph: environment.svg}
+news: {glyph: news.svg}
+food: {glyph: food.svg}
+emotions: {glyph: emotions.svg}
