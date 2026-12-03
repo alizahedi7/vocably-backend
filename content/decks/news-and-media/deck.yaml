@@ -1,0 +1,32 @@
+slug: news-and-media
+version: "1.0.0"
+name: "News & Media"
+name_fa: "اخبار و رسانه"
+category: general
+# One line, and it must stay one line: the Explore card is a fixed height.
+description: "Understand headlines, reports and online news."
+description_fa: "تیترها، گزارش‌ها و اخبار آنلاین را بفهمید."
+official: true
+hue: 330
+# Drawn from content/deck-logos/logos.yaml.
+icon: news
+
+# No source: the list was compiled by Vocably. Who makes the news, how it is made, and how to read it.
+
+structure:
+  words_per_unit: 10
+  expected_units: 10
+  expected_words: 100
+
+generation:
+  native_language: Persian
+  register: adult
+  # Every word carries a hint naming the topic's sense: "pitch", "bill" or
+  # "model" mean something else first, and `first` would teach that instead.
+  sense_selection: [explicit, hint, first]
+  enrichment: allowed
+  max_senses: 4
+
+publication:
+  review_required: true
+  publish: manual
