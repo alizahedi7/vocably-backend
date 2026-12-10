@@ -55,7 +55,10 @@
 	@entry path /index.html / /flutter_bootstrap.js /flutter_service_worker.js /version.json /manifest.json
 	header @entry Cache-Control "no-cache, no-store, must-revalidate"
 
-	header /canvaskit/* Cache-Control "public, max-age=31536000, immutable"
+	# /canvaskit/ is NOT immutable: the web build serves the engine from here
+	# (--no-web-resources-cdn) under names that stay the same across Flutter
+	# upgrades, and a year-old canvaskit.wasm under a new main.dart.js is a
+	# dead app. It revalidates against its ETag like everything else (a 304).
 	header /assets/fonts/* Cache-Control "public, max-age=31536000, immutable"
 	header Cache-Control "no-cache"
 
