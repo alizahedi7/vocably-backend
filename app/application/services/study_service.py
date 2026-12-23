@@ -181,9 +181,15 @@ class StudyService:
         # Nothing is due — which now includes the evening a learner adds their
         # first words, since those are tomorrow's. "Practice anyway" is the
         # answer to that: it practises what they have taken on, never the four
-        # hundred cards they have not started.
+        # hundred cards they have not started. Stalest first, or every batch
+        # would be the same newest ``limit`` cards and the rest never come up.
         return await self._progress.list_for_user(
-            user_id, deck_id=deck_id, limit=limit, started_only=True, day_start=day_start
+            user_id,
+            deck_id=deck_id,
+            limit=limit,
+            started_only=True,
+            stalest_first=True,
+            day_start=day_start,
         )
 
     async def grade(

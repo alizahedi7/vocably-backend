@@ -97,9 +97,15 @@ class WordProgressRepository(ABC):
         offset: int = 0,
         started_only: bool = False,
         box: LeitnerBox | None = None,
+        stalest_first: bool = False,
         day_start: datetime | None = None,
     ) -> list[StudiedWord]:
         """Every card the learner can see, started or not.
+
+        Newest first, unless ``stalest_first``: then never-answered cards lead,
+        followed by the ones answered longest ago. That is the order for
+        practising with nothing due — answering a card sends it to the back, so
+        successive batches work through the deck instead of repeating one.
 
         ``started_only`` is for callers that are choosing cards to *study*: the
         deck screen lists a self-paced deck in full, but a session must never

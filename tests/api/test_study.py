@@ -175,6 +175,36 @@ async def test_session_falls_back_to_full_deck_when_nothing_is_due(
     assert {w["id"] for w in session.json()["words"]} == set(word_ids)
 
 
+async def test_practising_with_nothing_due_works_through_the_whole_deck(
+    client: AsyncClient, auth_headers: dict[str, str]
+) -> None:
+    """A learner reported "practice all words" dealing the same thirty cards
+    every time: the fallback took the newest N, and answering them changed
+    nothing about which were newest."""
+    deck_id, word_ids = await seed_deck_with_words(client, auth_headers, ["a", "b", "c", "d"])
+
+    async def practise_a_batch() -> set[str]:
+        session = await client.get(
+            "/api/v1/study/session", headers=auth_headers, params={"deck_id": deck_id, "limit": 2}
+        )
+        dealt = [w["id"] for w in session.json()["words"]]
+        for word_id in dealt:
+            graded = await client.post(
+                f"/api/v1/study/words/{word_id}/grade", headers=auth_headers, json={"grade": "good"}
+            )
+            assert graded.status_code == 200
+        return set(dealt)
+
+    first = await practise_a_batch()
+    second = await practise_a_batch()
+    third = await practise_a_batch()
+
+    assert len(first) == len(second) == 2
+    assert first | second == set(word_ids)
+    # Once every card has had its turn, the ones practised longest ago return.
+    assert third == first
+
+
 async def test_grading_moves_boxes_and_schedules_reviews(
     client: AsyncClient, auth_headers: dict[str, str]
 ) -> None:
