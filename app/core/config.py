@@ -20,7 +20,13 @@ Environment = Literal["development", "staging", "production", "test"]
 #: back the other way is a circular import. ``test_providers_match_settings``
 #: pins the two lists together, so adding a class without its settings block (or
 #: the reverse) fails a test rather than a deploy.
-OPENAI_PROTOCOL_PROVIDERS: tuple[str, ...] = ("avalai", "gapgpt", "tabitoken", "agentrouter")
+OPENAI_PROTOCOL_PROVIDERS: tuple[str, ...] = (
+    "avalai",
+    "gapgpt",
+    "tabitoken",
+    "agentrouter",
+    "gemini",
+)
 
 
 def _ordered_names(primary: str, fallbacks: str) -> list[str]:
@@ -217,9 +223,9 @@ class Settings(BaseSettings):
     # ── AI services ───────────────────────────────────────────
     #: The gateway tried first. ``stub`` is offline canned data and what the
     #: tests run against.
-    ai_provider: Literal["stub", "anthropic", "avalai", "gapgpt", "tabitoken", "agentrouter"] = (
-        "stub"
-    )
+    ai_provider: Literal[
+        "stub", "anthropic", "avalai", "gapgpt", "tabitoken", "agentrouter", "gemini"
+    ] = "stub"
     #: Seconds the ``stub`` provider sleeps per call. A load test's sandbox: it
     #: costs nothing, yet holds a request as long as a real gateway would, which
     #: is what exposes pool and concurrency limits. Ignored by real gateways.
@@ -300,6 +306,15 @@ class Settings(BaseSettings):
     agentrouter_timeout_seconds: float = 120.0
     agentrouter_max_tokens: int = 4096
     agentrouter_extra_headers: str = ""
+
+    #: Google's Gemini API, called directly. It refuses some server locations
+    #: with an HTML 403 whatever the key, so check from the host that will call it.
+    gemini_api_key: str = ""
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    gemini_model: str = ""
+    gemini_timeout_seconds: float = 60.0
+    gemini_max_tokens: int = 4096
+    gemini_extra_headers: str = ""
 
     #: The gateway the **deck-build pipeline** uses, with its own ordered
     #: fallbacks. Empty means "use the request path's chain", which is what a

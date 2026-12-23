@@ -206,7 +206,7 @@ backs practice stories.
 
 - **Provider** is chosen by `AI_PROVIDER`: `stub` (default — deterministic, offline,
   what the tests run against), `anthropic`, or one of the OpenAI-protocol gateways
-  `avalai` / `gapgpt` / `tabitoken` / `agentrouter`. Model, base URL, timeout, and max tokens are
+  `avalai` / `gapgpt` / `tabitoken` / `agentrouter` / `gemini` (Google direct). Model, base URL, timeout, and max tokens are
   all env config ([config.py](app/core/config.py)) because the right model changes
   faster than this code does. `ANTHROPIC_BASE_URL` points the Anthropic adapter at
   any gateway speaking the Anthropic protocol.
