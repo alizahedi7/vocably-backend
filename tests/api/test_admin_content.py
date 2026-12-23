@@ -277,6 +277,57 @@ async def test_a_build_item_carries_the_card_a_reviewer_must_judge(
     assert card["example"] == "I run every morning."
 
 
+async def test_overriding_a_sense_rewrites_the_card_at_once(
+    client: AsyncClient,
+    make_user: UserFactory,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    """The job is finished, so nothing would ever run the item again."""
+    from app.domain.entities.deck import Deck
+    from app.domain.entities.deck_build import DeckBuildItem, DeckBuildJob
+    from app.domain.entities.word import Word
+    from app.domain.enums import DeckBuildItemState, DeckBuildState
+    from app.infrastructure.db.repositories.deck_build_repository import (
+        SqlAlchemyDeckBuildRepository,
+    )
+    from app.infrastructure.db.repositories.deck_repository import SqlAlchemyDeckRepository
+    from app.infrastructure.db.repositories.word_repository import SqlAlchemyWordRepository
+
+    headers = await _admin_headers(make_user)
+    owner = await make_user(phone="+989120000998")
+    await _seed_lexeme(session_factory)
+
+    async with session_factory() as session:
+        lexeme = await SqlAlchemyLexiconRepository(session).get("run")
+        assert lexeme is not None
+        deck = await SqlAlchemyDeckRepository(session).add(Deck(user_id=owner.id, name="D"))
+        word = await SqlAlchemyWordRepository(session).add(
+            Word(deck_id=deck.id, term="run", meaning="دویدن", phonetic="/rʌn/")
+        )
+        job = DeckBuildJob(deck_id=deck.id, template_slug="t", state=DeckBuildState.COMPLETED)
+        item = DeckBuildItem(job_id=job.id, position=0, source_term="run")
+        builds = SqlAlchemyDeckBuildRepository(session)
+        await builds.create_job(job, [item])
+        item.word_id, item.lexeme_id = word.id, lexeme.id
+        item.state = DeckBuildItemState.NEEDS_REVIEW
+        await builds.save_item(item)
+        await session.commit()
+
+    response = await client.patch(
+        f"/api/v1/admin/build-items/{item.id}/sense",
+        headers=headers,
+        json={"sense_id": str(lexeme.senses[1].id)},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["state"] == "done"
+    async with session_factory() as session:
+        card = await SqlAlchemyWordRepository(session).get(word.id)
+    assert card is not None
+    assert (card.meaning, card.sense_label) == ("اداره کردن", "Management")
+    assert card.phonetic == "/rʌn/"
+
+
 async def test_build_detail_reports_whether_the_deck_is_in_explore(
     client: AsyncClient,
     make_user: UserFactory,
