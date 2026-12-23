@@ -32,6 +32,7 @@ from app.core.logging import get_logger
 from app.domain.entities.deck_build import SenseHint
 from app.domain.entities.lexeme import (
     MAX_SENSES_PER_LEXEME,
+    MAX_STORED_SENSES_PER_LEXEME,
     Lexeme,
     LexemeSense,
     SenseTranslation,
@@ -207,7 +208,8 @@ class LexiconService:
         The enrichment write path. Positions continue from what is stored, so a
         deck already pointing at position 1 keeps pointing at the same sense, and
         the cap is applied against what is *already there* rather than against
-        this batch.
+        this batch. That cap is the storage one: a lookup still shows the first
+        four, so what a deck adds never displaces what a learner sees.
         """
         validator = SenseValidator(
             native_language=learner.native_language,
@@ -225,6 +227,7 @@ class LexiconService:
             register=register,
             status=status,
             source=source,
+            max_stored=MAX_STORED_SENSES_PER_LEXEME,
         )
         if not senses:
             return lexeme
@@ -257,6 +260,7 @@ class LexiconService:
         source: SenseSource,
         provider: str = "",
         model: str = "",
+        max_stored: int = MAX_SENSES_PER_LEXEME,
     ) -> list[LexemeSense]:
         # Whoever answered, falling back to the configured gateway. They differ
         # under failover, and only the caller holding the result knows which.
@@ -264,7 +268,7 @@ class LexiconService:
         model = model or self._model
         position = lexeme.next_position(register)
         existing_keys = {s.sense_key for s in lexeme.senses if s.register == register}
-        room = MAX_SENSES_PER_LEXEME - len(existing_keys)
+        room = max_stored - len(existing_keys)
         built: list[LexemeSense] = []
 
         for suggestion in suggestions:

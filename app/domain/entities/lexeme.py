@@ -38,6 +38,10 @@ from app.domain.enums import SenseSource, SenseStatus
 #: write in a way nothing downstream could recover from.
 MAX_SENSES_PER_LEXEME = 4
 
+#: How many senses may be *stored*. Above what a lookup shows, so a deck can add
+#: the sense it needs to a word whose first four are all everyday ones.
+MAX_STORED_SENSES_PER_LEXEME = 8
+
 _SLUG_NOISE = re.compile(r"[^a-z0-9]+")
 
 
@@ -171,4 +175,6 @@ class Lexeme:
         return max(taken) + 1 if taken else 0
 
     def has_room(self, register: str = "adult") -> bool:
-        return len([s for s in self.senses if s.register == register]) < MAX_SENSES_PER_LEXEME
+        """Whether a deck may still add a sense to this word."""
+        stored = [s for s in self.senses if s.register == register]
+        return len(stored) < MAX_STORED_SENSES_PER_LEXEME

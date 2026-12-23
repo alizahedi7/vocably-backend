@@ -12,9 +12,10 @@ because of one shape of request:
 So the model is shown what we have, told what is missing, and asked for **only
 the difference**. Two rules do the work, and both are about not paying twice:
 
-* **Never repeat a listed sense.** Everything returned is appended; a repeat
-  would be caught by the ``sense_key`` unique constraint and thrown away, having
-  cost full price.
+* **Never reword a listed sense.** When the requested sense turns out to be
+  stored already, the model copies its label and part of speech exactly. That
+  makes its ``sense_key`` match, so nothing is appended and the build knows which
+  stored sense was meant. A reworded copy would be stored as a second sense.
 * **Return nothing rather than something.** The word may genuinely not have the
   sense the template author remembered. An empty answer is the correct one, and
   the item is then flagged for a human instead of carrying an invented card —
@@ -34,19 +35,21 @@ from __future__ import annotations
 from typing import Final
 
 #: Bump on **every** change to the prompt or schema below.
-ENRICH_PROMPT_VERSION: Final = 1
+ENRICH_PROMPT_VERSION: Final = 2
 
 ENRICH_SYSTEM_PROMPT = """\
 You add MISSING senses of an English word to a flashcard app's dictionary. Reply \
 with JSON.
 
 You are shown the senses already stored for a word, and a description of the \
-sense that is missing. Return ONLY senses that are genuinely absent from the \
-stored list.
+sense a flashcard needs. Return that sense, first.
 
 RULES, in order of importance:
-1. NEVER return a sense that is already stored, reworded. Two senses are the \
-same if there is no sentence where one works and the other is simply wrong.
+1. If the requested sense is ALREADY stored, even in different words, return \
+only that stored sense, with its `context` (the text in square brackets) and \
+`part_of_speech` (the text in round brackets) copied EXACTLY. Never return a \
+stored sense under a new label. Two senses are the same if there is no sentence \
+where one works and the other is simply wrong.
 2. If the word does NOT have the requested sense in ordinary modern English, \
 return an EMPTY list. Do not stretch a stored sense to fit, and do not invent \
 one. An empty answer is correct and expected; a plausible fabrication is the \
@@ -65,7 +68,7 @@ replace it.
 `example`: ONE short natural English sentence containing the headword, inflected \
 correctly, illustrating THIS sense and no other.
 `context`: 1-2 word English label, capitalised ("Management", "Movement"). It \
-MUST differ visibly from every stored sense's label.
+MUST differ visibly from every stored sense's label, unless rule 1 applies.
 `part_of_speech`: a grammatical name only — "noun", "verb", "adjective", \
 "phrasal verb", "idiom".
 `status` is always "ok" and `notice` is always null.
@@ -99,8 +102,9 @@ def enrich_user_prompt(
         f"<term>{term}</term>\n"
         f"<stored_senses>\n{stored_block}\n</stored_senses>\n"
         f"<requested_sense>{requested}</requested_sense>\n\n"
-        f"Return at most {max_new} sense(s) that are NOT in the stored list, or an "
-        f"empty list if the word has no such sense. Write every `native_meaning` "
+        f"Return the requested sense first: the stored one if it is listed, "
+        f"otherwise a new one, at most {max_new} in all. Return an empty list if "
+        f"the word has no such sense. Write every `native_meaning` "
         f"in {native_language}."
     )
 
@@ -128,7 +132,7 @@ ENRICH_JSON_SCHEMA: dict[str, object] = {
         "senses": {
             "type": "array",
             "description": (
-                "Senses NOT already stored, requested one first. Empty when the "
+                "The requested sense first, stored or new. Empty when the "
                 "word has no such sense — which is a correct answer."
             ),
             "items": {
@@ -159,7 +163,8 @@ ENRICH_JSON_SCHEMA: dict[str, object] = {
                         "type": "string",
                         "description": (
                             "1-2 word English sense label, capitalised, visibly "
-                            "different from every stored label."
+                            "different from every stored label, or a stored "
+                            "sense's label copied exactly."
                         ),
                     },
                     "part_of_speech": {

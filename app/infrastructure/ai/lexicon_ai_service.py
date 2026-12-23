@@ -52,7 +52,7 @@ logger = get_logger("vocably.ai.lexicon")
 
 
 class SenseEnricher(Protocol):
-    """Asks a provider for the senses of a word we do *not* already have.
+    """Asks a provider for the one sense of a word a deck needs.
 
     A structural protocol rather than a base class, exactly like
     :class:`~app.infrastructure.ai.grounded_ai_service.SenseTranslator`: an
@@ -68,11 +68,13 @@ class SenseEnricher(Protocol):
         learner: LearnerContext,
         max_new: int,
     ) -> list[MeaningSuggestion]:
-        """Return senses of ``term`` that are **not** among ``known``.
+        """Return the ``wanted`` sense of ``term`` first.
 
-        ``wanted`` describes the sense the caller is missing, in the template
-        author's own words. Implementations return an empty list rather than
-        inventing a sense to satisfy the request.
+        ``wanted`` is the template author's own words. When it is one of
+        ``known``, that sense comes back with its ``context`` and
+        ``part_of_speech`` unchanged; otherwise it is new.
+        Implementations return an empty list rather than inventing a sense to
+        satisfy the request.
         """
         ...
 

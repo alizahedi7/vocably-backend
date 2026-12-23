@@ -43,7 +43,7 @@ from app.domain.entities.deck_build import (
 )
 from app.domain.entities.deck_template import DEFAULT_STRATEGIES, DeckTemplate
 from app.domain.entities.deck_unit import DeckUnit
-from app.domain.entities.lexeme import Lexeme, LexemeSense
+from app.domain.entities.lexeme import Lexeme, LexemeSense, sense_key_for
 from app.domain.entities.word import Word
 from app.domain.enums import (
     DeckBuildItemState,
@@ -406,9 +406,13 @@ class DeckBuildService:
         # fallback always answers, so waiting for `None` would mean a pinned
         # sense that is genuinely missing silently became the wrong card.
         if self._wants_enrichment(job, item, choice):
-            lexeme = await self._enrich(job, item, lexeme, learner)
+            lexeme, answer = await self._enrich(job, item, lexeme, learner)
             senses = lexeme.servable_senses(job.register)
             choice = selector.select(senses, item.hint)
+            if answer is not None and (choice is None or choice.needs_review):
+                # The hint's wording overlaps no definition, but the model was
+                # asked for exactly this sense and named one. Still reviewed.
+                choice = SenseChoice(answer, SenseSelection.AI)
 
         if choice is None:
             # Enrichment is spent, or was not allowed, and nothing scored. Write
@@ -481,16 +485,20 @@ class DeckBuildService:
         item: DeckBuildItem,
         lexeme: Lexeme,
         learner: LearnerContext,
-    ) -> Lexeme:
-        """Ask for the one sense this deck needs and the lexicon lacks.
+    ) -> tuple[Lexeme, LexemeSense | None]:
+        """Ask for the one sense this deck needs, and say which one it is.
 
-        Marked spent on the item **before** the call, so a failure mid-enrichment
-        cannot turn into a second one on the retry. One paid attempt per word per
-        deck, whatever happens to it.
+        The answer may be a sense already stored that the hint's wording failed
+        to match, or a new one, appended here. ``None`` when the word has no such
+        sense.
+
+        One *answered* attempt per word per deck. A gateway that never answered
+        does not spend it: the retry would otherwise quietly write the everyday
+        sense. Item attempts are capped, so this cannot repeat forever.
         """
         item.enriched = True
         if self._enricher is None or not lexeme.has_room(job.register):
-            return lexeme
+            return lexeme, None
 
         wanted = item.hint.gloss or _pin_description(item)
         known = [
@@ -498,24 +506,31 @@ class DeckBuildService:
             for sense in lexeme.servable_senses(job.register)
             if (suggestion := sense.to_suggestion(job.native_language)) is not None
         ]
-        new_senses = await self._enricher.enrich_senses(
-            lexeme.display_term or item.source_term,
-            known,
-            wanted,
-            learner,
-            MAX_ENRICHED_SENSES,
-        )
+        try:
+            new_senses = await self._enricher.enrich_senses(
+                lexeme.display_term or item.source_term,
+                known,
+                wanted,
+                learner,
+                MAX_ENRICHED_SENSES,
+            )
+        except ExternalServiceError:
+            item.enriched = False
+            raise
         await self._builds.bump_counters(job.id, ai_calls=1)
         if not new_senses:
             # A legitimate answer: the word may simply not have that sense.
             logger.info("enrichment returned nothing for %r", item.source_term)
-            return lexeme
+            return lexeme, None
 
         updated = await self._lexicon.append_senses(
             lexeme, new_senses, learner, register=job.register
         )
-        await self._builds.bump_counters(job.id, senses_enriched=1)
-        return updated
+        if len(updated.senses) > len(lexeme.senses):
+            await self._builds.bump_counters(job.id, senses_enriched=1)
+        key = sense_key_for(new_senses[0].part_of_speech, new_senses[0].context)
+        answer = updated.sense_by_key(key, job.register)
+        return updated, answer if answer is not None and answer.is_servable else None
 
     async def _fill_phonetic(self, lexeme: Lexeme) -> None:
         """Give the headword an IPA transcription if it has none yet.

@@ -1370,6 +1370,9 @@ both halves and **tops up translations on senses it already holds**.
 - **Positions are never renumbered.** A published deck may point at position 2.
 - Max 4 senses is a product cap enforced in `LexiconService`, not a constraint —
   a constraint would fail an enrichment write nothing could recover from.
+  It caps what a lookup *shows*. Enrichment may store up to 8, past the four a
+  learner sees, or a common word ("pitch", "ring") could never gain the sense a
+  topic deck needs.
 - `lexemes.phonetic` keeps the `NULL` vs `""` distinction from `words.phonetic`,
   for the same reason: without it the backfill re-asks permanent misses forever.
 
@@ -1482,8 +1485,15 @@ review happening and not.
 
 Enrichment fires when the deck **asked for a sense and did not get it** — not
 only when nothing was selectable, because with `first` in the chain something
-always is. It is capped at **one call per item, ever** (`deck_build_items.enriched`,
-set *before* the call), appends only, and returning nothing is a correct answer.
+always is. It is capped at **one answered call per item**
+(`deck_build_items.enriched`; a gateway that never answered does not spend it, or
+the retry would quietly write the everyday sense), appends only, and returning
+nothing is a correct answer. The model may also **name a stored sense** the hint's
+wording failed to match, by copying its label. Either way its pick is recorded as
+`ai` and stays in the review queue.
+
+An admin's override (`PATCH /admin/build-items/{id}/sense`) rewrites the card in
+the same request. The job is finished by then, so nothing would run it later.
 
 ### Pronunciation on a built deck
 
