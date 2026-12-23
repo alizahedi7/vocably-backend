@@ -229,6 +229,7 @@ class SqlAlchemyWordProgressRepository(WordProgressRepository):
         offset: int = 0,
         started_only: bool = False,
         box: LeitnerBox | None = None,
+        stalest_first: bool = False,
         day_start: datetime | None = None,
     ) -> list[StudiedWord]:
         now = datetime.now(UTC)
@@ -244,7 +245,15 @@ class SqlAlchemyWordProgressRepository(WordProgressRepository):
             stmt = stmt.where(self._box() == int(box))
         if deck_id is not None:
             stmt = stmt.where(WordModel.deck_id == deck_id)
-        stmt = stmt.order_by(WordModel.created_at.desc(), WordModel.id.desc())
+        if stalest_first:
+            # NULLS FIRST spelled out: Postgres and SQLite disagree on the default.
+            stmt = stmt.order_by(
+                WordProgressModel.last_reviewed_at.asc().nulls_first(),
+                WordModel.created_at.asc(),
+                WordModel.id.asc(),
+            )
+        else:
+            stmt = stmt.order_by(WordModel.created_at.desc(), WordModel.id.desc())
         if limit is not None:
             stmt = stmt.limit(limit)
         if offset:
