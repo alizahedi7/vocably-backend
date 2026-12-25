@@ -510,7 +510,7 @@ deck needs:   the "sequence/period" noun sense
 
 Three guards make this safe against cost spirals: `deck_build_items.enriched` allows it
 **once per item ever**; the `UNIQUE (lexeme_id, sense_key, register)` constraint makes a
-redelivered enrichment a no-op; and `max_senses: 4` caps growth. Enrichment appends —
+redelivered enrichment a no-op; and storage is capped at 8 senses, of which a lookup shows 4. Enrichment appends —
 it never rewrites or reorders existing senses, because a published deck may already
 point at one.
 

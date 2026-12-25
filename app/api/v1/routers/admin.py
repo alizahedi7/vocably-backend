@@ -318,8 +318,7 @@ async def override_item_sense(
     """Point one card at a different sense of the same word.
 
     Records the choice as ``manual``, which outranks every automatic strategy and
-    takes the item out of the review queue. The card is rewritten the next time
-    the item runs.
+    takes the item out of the review queue. The card is rewritten at once.
     """
     item = await content.override_sense(item_id, payload.sense_id)
     return BuildItemOut.from_entity(item)

@@ -155,9 +155,8 @@ class ContentAdminService:
         """Point one built card at a different sense of the same word.
 
         Records ``SenseSelection.MANUAL``, which outranks every automatic
-        strategy and takes the item out of the review queue. The card itself is
-        rewritten on the next run of the item — this method decides, it does not
-        regenerate.
+        strategy and takes the item out of the review queue. The card is rewritten
+        here, from the stored sense: a finished job never runs again.
         """
         item = await self._builds.get_item(item_id)
         if item is None:
@@ -168,11 +167,25 @@ class ContentAdminService:
         if item.lexeme_id is not None and sense.lexeme_id != item.lexeme_id:
             # Pointing a card at a sense of a different word is never a correction.
             raise ValidationError("That sense belongs to a different word.")
+        job = await self._builds.get_job(item.job_id)
+        word = await self._words.get(item.word_id) if item.word_id is not None else None
+        if job is None or word is None:
+            raise ValidationError("This item has no card yet. Retry it first.")
+        native = sense.translation_for(job.native_language)
+        if native is None:
+            raise ValidationError(f"That sense has no {job.native_language} meaning.")
+
+        word.meaning = native.native_meaning
+        word.definition = sense.definition or None
+        word.example = sense.example or None
+        word.sense_label = sense.context or None
+        word.lexeme_sense_id = sense.id
+        await self._words.update(word)
 
         item.sense_id = sense.id
         item.selection = SenseSelection.MANUAL
         item.selection_score = 1.0
-        item.state = DeckBuildItemState.PENDING
+        item.state = DeckBuildItemState.DONE
         item.claimed_at = None
         item.next_attempt_at = None
         item.last_error = None

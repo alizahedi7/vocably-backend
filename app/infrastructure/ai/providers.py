@@ -95,6 +95,13 @@ class AgentRouterProvider(OpenAICompatibleAIService):
     uses_responses_api = True
 
 
+class GeminiProvider(OpenAICompatibleAIService):
+    """Google's Gemini API through its own OpenAI-compatible endpoint."""
+
+    name = "gemini"
+    default_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+
+
 #: Name → class, the only mapping between configuration and code. A name absent
 #: from here is rejected at startup by ``Settings._validate_ai_provider`` rather
 #: than failing on the first lookup that needed it.
@@ -103,4 +110,5 @@ PROVIDERS: dict[str, type[OpenAICompatibleAIService]] = {
     GapGPTProvider.name: GapGPTProvider,
     TabiTokenProvider.name: TabiTokenProvider,
     AgentRouterProvider.name: AgentRouterProvider,
+    GeminiProvider.name: GeminiProvider,
 }

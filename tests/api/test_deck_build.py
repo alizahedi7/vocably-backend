@@ -96,6 +96,7 @@ class ScriptedProvider(AIService):
         self.fail_for: set[str] = set()
         self.senses: dict[str, list[MeaningSuggestion]] = {}
         self.enrichment: list[MeaningSuggestion] = []
+        self.enrich_fail_with: Exception | None = None
         #: Raised for every term — stands in for a provider that is down.
         self.fail_with: Exception | None = None
 
@@ -128,6 +129,8 @@ class ScriptedProvider(AIService):
         max_new: int,
     ) -> list[MeaningSuggestion]:
         self.enrich_calls.append((term, wanted))
+        if self.enrich_fail_with is not None:
+            raise self.enrich_fail_with
         return self.enrichment[:max_new]
 
 
@@ -411,6 +414,101 @@ async def test_enrichment_is_attempted_once_per_item_even_across_retries(
     # A card was still written, from the sense we do have, and flagged.
     assert item.state == DeckBuildItemState.NEEDS_REVIEW.value
     assert item.word_id is not None
+
+
+def _pitch_senses() -> list[MeaningSuggestion]:
+    """Four everyday senses — everything a lookup shows, and no field."""
+    return [
+        MeaningSuggestion(
+            native_meaning=f"پرتاب {label}",
+            definition=definition,
+            example=f"The {label.lower()} pitch was long.",
+            context=label,
+            part_of_speech="noun",
+        )
+        for label, definition in [
+            ("Throw", "an act of tossing something from the hand"),
+            ("Selling", "an effort to promote something"),
+            ("Music", "how high or low a sound is"),
+            ("Tar", "a sticky black substance"),
+        ]
+    ]
+
+
+async def _build_pitch(build_service, session_factory, template_root, make_user):
+    """Build the tiny deck with `run` swapped for a hinted `pitch`."""
+    words = WORDS_YAML.replace("term: run", "term: pitch").replace(
+        "sense: {pos: verb, context: Management}", "hint: the grass area where football happens"
+    )
+    (template_root / "tiny" / "words.yaml").write_text(words)
+    owner = await make_user(phone="+989120009055")
+    job = await _plan(build_service, session_factory, template_root, owner.id)
+    await _run(build_service, session_factory, job.id)
+    async with session_factory() as session:
+        item = (
+            await session.execute(
+                select(DeckBuildItemModel).where(DeckBuildItemModel.source_term == "pitch")
+            )
+        ).scalar_one()
+        card = await session.get(WordModel, item.word_id) if item.word_id else None
+        lexeme = await SqlAlchemyLexiconRepository(session).get("pitch")
+    return item, card, lexeme
+
+
+async def test_a_word_with_four_senses_still_gains_the_one_the_deck_needs(
+    build_service, session_factory, template_root, provider, make_user
+) -> None:
+    provider.senses["pitch"] = _pitch_senses()
+    provider.enrichment = [
+        MeaningSuggestion(
+            native_meaning="زمین بازی",
+            definition="a marked surface for team sports",
+            example="The players ran onto the pitch.",
+            context="Sports",
+            part_of_speech="noun",
+        )
+    ]
+    item, card, lexeme = await _build_pitch(
+        build_service, session_factory, template_root, make_user
+    )
+
+    assert card.meaning == "زمین بازی"
+    # The wording never matched the hint, so a human still sees it.
+    assert item.selection == SenseSelection.AI.value
+    assert item.state == DeckBuildItemState.NEEDS_REVIEW.value
+    assert len(lexeme.senses) == 5
+    # A learner looking the word up is shown the same four as before.
+    shown = await LexiconService(None, content_version=1).as_lookup_result(  # type: ignore[arg-type]
+        lexeme, native_language="Persian"
+    )
+    assert [s.context for s in shown.suggestions] == ["Throw", "Selling", "Music", "Tar"]
+
+
+async def test_enrichment_can_name_a_sense_already_stored(
+    build_service, session_factory, template_root, provider, make_user
+) -> None:
+    provider.senses["pitch"] = _pitch_senses()
+    provider.enrichment = [_pitch_senses()[2]]
+    item, card, lexeme = await _build_pitch(
+        build_service, session_factory, template_root, make_user
+    )
+
+    assert card.sense_label == "Music"
+    assert item.selection == SenseSelection.AI.value
+    assert len(lexeme.senses) == 4
+
+
+async def test_an_outage_during_enrichment_does_not_spend_the_attempt(
+    build_service, session_factory, template_root, provider, make_user
+) -> None:
+    """Otherwise the retry quietly writes the everyday sense."""
+    provider.senses["pitch"] = _pitch_senses()
+    provider.enrich_fail_with = ExternalServiceError("down")
+    item, card, _ = await _build_pitch(build_service, session_factory, template_root, make_user)
+
+    assert item.state == DeckBuildItemState.PENDING.value
+    assert item.enriched is False
+    assert card is None
 
 
 async def test_one_dead_word_does_not_stop_the_others(
